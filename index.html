@@ -44,6 +44,11 @@ button:active{transform:translateY(1px)}
 .top{display:flex;justify-content:space-between;font-size:14px;color:var(--mute)}
 .bar{height:4px;background:var(--line);border-radius:4px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .3s}
+.timer{display:flex;align-items:center;gap:10px}
+.tbar{flex:1;height:8px;background:var(--line);border-radius:8px;overflow:hidden}
+.tbar i{display:block;height:100%;width:100%;background:var(--ink)}
+.secs{font:700 16px/1 'Space Grotesk',Arial,sans-serif;font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right}
+.secs.low{text-decoration:underline;text-underline-offset:3px}
 .deck{position:relative;flex:1;min-height:280px;max-height:460px;display:flex;margin:10px 4px 6px}
 .deck::before,.deck::after{content:'';position:absolute;inset:16px 8px -4px;border:1.5px solid var(--line);border-radius:22px;background:var(--card);transform:rotate(-2.5deg)}
 .deck::after{inset:10px 4px 2px;transform:rotate(1.8deg)}
@@ -93,7 +98,7 @@ a.link{display:inline-flex;align-items:center;min-height:44px;color:var(--mute);
 
 <section id="home">
 <h1>Heart failure: true or false</h1>
-<p class="lede">Eight statements. Swipe right for true, left for false, then say how sure you are. You do it now and again at the end, and see how far you moved.</p>
+<p class="lede">Eight statements, 20 seconds each. Swipe right for true, left for false, then say how sure you are. You do it now and again at the end, and see how far you moved.</p>
 <ol class="stages" id="stages" aria-label="Your scores"></ol>
 <p class="note" id="when"></p>
 <div class="spacer"></div>
@@ -112,6 +117,7 @@ a.link{display:inline-flex;align-items:center;min-height:44px;color:var(--mute);
 <section id="quiz" hidden>
 <div class="top"><span id="stageName">Before the session</span><span id="count">1 of 8</span></div>
 <div class="bar"><i id="barFill"></i></div>
+<div class="timer"><div class="tbar" aria-hidden="true"><i id="tFill"></i></div><span class="secs" id="secs" aria-label="Seconds left">20 s</span></div>
 <div class="deck">
 <div class="card" id="card" tabindex="0" aria-describedby="hint">
 <span class="tag tagT" aria-hidden="true">True</span><span class="tag tagF" aria-hidden="true">False</span>
@@ -246,9 +252,32 @@ function load(){
   card.style.transition='none';card.style.opacity='1';setTilt(0);
   card.classList.remove('enter');void card.offsetWidth;card.classList.add('enter');
   $('choose').hidden=false;$('sure').hidden=true;
+  locked=false;drag=false;
+  startTimer();
+}
+const LIMIT=20000;
+let tEnd=0,tick=null,locked=false;
+function stopTimer(){clearInterval(tick);tick=null}
+function startTimer(){stopTimer();tEnd=Date.now()+LIMIT;updTimer();tick=setInterval(updTimer,200)}
+function updTimer(){
+  const left=Math.max(0,tEnd-Date.now());
+  $('tFill').style.width=(left/LIMIT*100)+'%';
+  $('secs').textContent=Math.ceil(left/1000)+' s';
+  $('secs').classList.toggle('low',left<=5000);
+  if(left<=0){stopTimer();timeUp()}
+}
+function timeUp(){
+  if(locked)return;
+  if(pending!==null){commit(false);return}
+  locked=true;
+  cur.ans[order[idx].id]={a:null,s:false,t:true};
+  card.style.transition=reduce?'none':'opacity .25s';
+  card.style.opacity='0';
+  idx++;
+  setTimeout(()=>{if(idx<N)load();else finish();},reduce?0:240);
 }
 function choose(v){
-  if(pending!==null)return;
+  if(pending!==null||locked)return;
   pending=v;
   card.style.transition=reduce?'none':'transform .2s ease';
   const w=card.offsetWidth*.22*(v?1:-1);
@@ -262,7 +291,8 @@ function undo(){
   $('choose').hidden=false;$('sure').hidden=true;
 }
 function commit(sure){
-  if(pending===null)return;
+  if(pending===null||locked)return;
+  locked=true;stopTimer();
   const q=order[idx];
   cur.ans[q.id]={a:pending,s:sure};
   card.style.transition=reduce?'none':'transform .25s ease-in, opacity .25s';
@@ -273,12 +303,13 @@ function commit(sure){
   setTimeout(()=>{if(idx<N)load();else finish();},reduce?0:240);
 }
 function finish(){
+  stopTimer();
   $('barFill').style.width='100%';
   store.stages[cur.k]=cur;save();send(cur);
   renderRes(cur.k);show('res');
 }
 
-card.addEventListener('pointerdown',e=>{if(pending!==null)return;drag=true;sx=e.clientX;dx=0;card.setPointerCapture(e.pointerId);card.style.transition='none';card.style.cursor='grabbing'});
+card.addEventListener('pointerdown',e=>{if(pending!==null||locked)return;drag=true;sx=e.clientX;dx=0;card.setPointerCapture(e.pointerId);card.style.transition='none';card.style.cursor='grabbing'});
 card.addEventListener('pointermove',e=>{if(!drag)return;dx=e.clientX-sx;setTilt(dx)});
 const end=()=>{if(!drag)return;drag=false;card.style.cursor='';if(Math.abs(dx)>80)choose(dx>0);else{card.style.transition=reduce?'none':'transform .2s ease';setTilt(0)}};
 card.addEventListener('pointerup',end);
@@ -310,7 +341,7 @@ function renderRes(k){
   if(a&&!store.stages.later)note+=` Come back from ${day(a.at+14*DAY)} to retake the same ${N} and see what stuck.`;
   $('resNote').textContent=note.trim();
   $('review').innerHTML=Q.map(q=>{
-    const mk=done.map(s=>{const x=store.stages[s.k].ans[q.id];if(!x)return '';const ok=x.a===q.a;return `<span class="mk ${ok?'ok':'no'}">${s.s}: ${ok?'right':'wrong'}, ${x.s?'sure':'guessing'}</span>`}).join('');
+    const mk=done.map(s=>{const x=store.stages[s.k].ans[q.id];if(!x)return '';if(x.t)return `<span class="mk no">${s.s}: out of time</span>`;const ok=x.a===q.a;return `<span class="mk ${ok?'ok':'no'}">${s.s}: ${ok?'right':'wrong'}, ${x.s?'sure':'guessing'}</span>`}).join('');
     return `<li><p class="q">${q.t}</p><p class="ans">Answer: ${q.a?'True':'False'}</p><div class="mks">${mk}</div><p class="why">${q.w}</p></li>`;
   }).join('');
 }
@@ -332,7 +363,7 @@ $('trialList').innerHTML=T.map(t=>`<li><span class="yr">${t.y}</span><div><div c
 function send(st){
   if(!REMOTE)return;
   const answers={};
-  Q.forEach(q=>{const x=st.ans[q.id];if(x)answers[q.id]={a:x.a,s:x.s,c:x.a===q.a}});
+  Q.forEach(q=>{const x=st.ans[q.id];if(x)answers[q.id]={a:x.a,s:x.s,c:x.a===q.a,t:!!x.t}});
   try{fetch(SB+'/rest/v1/hf_quiz_attempts',{method:'POST',keepalive:true,headers:{apikey:SBK,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({device_id:deviceId,stage:st.k,score:score(st),confident_wrong:confWrong(st),answers})}).catch(()=>{})}catch(e){}
 }
 const num=v=>{const n=Number(v);return Number.isFinite(n)?n:0};
