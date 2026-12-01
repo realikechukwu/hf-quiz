@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HF True or False</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap">
+<style>
+/* VOICE everyday learning for junior doctors: calm, clinical, quick
+   IDEA a deck of revision flashcards sorted into two piles, true and false
+   PICTURE the live card on top of its deck, tilting as it is dragged
+   COLOUR paper white and ink black with one grey; the dark theme inverts
+   TYPE Space Grotesk 700 + Inter
+   LAYOUT one screen: title strip, card filling the middle, two big buttons under it; same on phone */
+:root{color-scheme:light dark;--bg:light-dark(#FAFAF7,#121212);--ink:light-dark(#141414,#F2F2EE);--mute:light-dark(#5E5E5E,#A8A8A2);--line:light-dark(#D6D6D0,#3A3A38);--card:light-dark(#FFFFFF,#1C1C1B);--inv:light-dark(#FAFAF7,#121212)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,Arial,sans-serif;overflow-x:clip}
+.app{height:100%;max-width:600px;margin:0 auto;display:flex;flex-direction:column;padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+section{display:flex;flex-direction:column;gap:16px;flex:1;min-height:0;overflow-y:auto}
+[hidden]{display:none!important}
+section>*{flex-shrink:0}
+h1,h2{font:700 clamp(32px,8vw,44px)/1.05 'Space Grotesk',Arial,sans-serif;letter-spacing:-.02em;margin:8px 0 0;text-wrap:balance}
+h2{font-size:clamp(28px,7vw,36px)}
+p{margin:0}
+.lede{color:var(--mute);font-size:17px;max-width:34em}
+.stages{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1.5px solid var(--ink);border-radius:16px;overflow:hidden}
+.stages li{padding:14px 12px;display:flex;flex-direction:column;gap:2px}
+.stages li+li{border-left:1.5px solid var(--ink)}
+.stages li.done{background:var(--ink);color:var(--inv)}
+.sl{font-size:14px}
+.sv{font:700 24px/1.1 'Space Grotesk',Arial,sans-serif;white-space:nowrap}
+.sv.no{font-size:17px;font-weight:500;color:var(--mute)}
+.note{font-size:14px;color:var(--mute)}
+button{font:600 16px/1.2 Inter,Arial,sans-serif;color:var(--ink);background:none;border:1.5px solid var(--ink);border-radius:999px;min-height:48px;padding:12px 20px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,.card:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+button:active{transform:translateY(1px)}
+.primary{background:var(--ink);color:var(--inv);font-size:17px;min-height:56px}
+.link{border:0;min-height:44px;padding:8px 0;text-decoration:underline;text-underline-offset:3px;align-self:flex-start;color:var(--mute);font-weight:400;border-radius:0}
+.spacer{flex:1}
+.confirm{border:1.5px solid var(--ink);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.row,.choose{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.top{display:flex;justify-content:space-between;font-size:14px;color:var(--mute)}
+.bar{height:4px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .3s}
+.deck{position:relative;flex:1;min-height:280px;max-height:460px;display:flex;margin:10px 4px 6px}
+.deck::before,.deck::after{content:'';position:absolute;inset:16px 8px -4px;border:1.5px solid var(--line);border-radius:22px;background:var(--card);transform:rotate(-2.5deg)}
+.deck::after{inset:10px 4px 2px;transform:rotate(1.8deg)}
+.card{position:relative;z-index:1;flex:1;background:var(--card);border:1.5px solid var(--ink);border-radius:22px;padding:76px 24px 28px;display:flex;flex-direction:column;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.card.enter{animation:in .25s ease-out both}
+@keyframes in{from{opacity:0;transform:translateY(14px) scale(.97)}}
+.stmt{font:600 clamp(22px,5.6vw,28px)/1.3 'Space Grotesk',Arial,sans-serif;text-wrap:pretty}
+.hint{margin-top:20px;font-size:14px;color:var(--mute)}
+.tag{position:absolute;top:22px;font:700 18px/1 'Space Grotesk',Arial,sans-serif;padding:9px 16px;border:2px solid var(--ink);border-radius:999px;pointer-events:none}
+.tagT{left:22px;background:var(--ink);color:var(--inv);opacity:var(--t,0)}
+.tagF{right:22px;opacity:var(--f,0)}
+.big{min-height:60px;font-size:18px;border-radius:16px}
+.solid{background:var(--ink);color:var(--inv)}
+.ask{text-align:center;font-weight:600}
+.undo{align-self:center}
+.scores{display:grid;border:1.5px solid var(--ink);border-radius:16px;overflow:hidden}
+.scores div{padding:16px 14px;display:flex;flex-direction:column;gap:4px}
+.scores div+div{border-left:1.5px solid var(--ink)}
+.scores div:last-child{background:var(--ink);color:var(--inv)}
+.bn{font:700 clamp(36px,11vw,60px)/1 'Space Grotesk',Arial,sans-serif;letter-spacing:-.02em;white-space:nowrap}
+.cw{font-size:14px}
+.review{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:14px}
+.review li{border-top:1.5px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:8px}
+.q{font-weight:600}
+.ans{font:700 16px/1.2 'Space Grotesk',Arial,sans-serif}
+.mks{display:flex;flex-wrap:wrap;gap:6px}
+.mk{font-size:13px;line-height:1.2;padding:5px 10px;border-radius:999px;border:1.5px solid var(--ink);white-space:nowrap}
+.mk.ok{background:var(--ink);color:var(--inv)}
+.mk.no{border-style:dashed}
+.why{color:var(--mute);font-size:15px}
+.src{font-size:13px;color:var(--mute)}
+a.link{display:inline-flex;align-items:center;min-height:44px;color:var(--mute);text-underline-offset:3px;align-self:flex-start}
+.sub{color:var(--mute);font-size:15px}
+.trials{list-style:none;margin:0;padding:0}
+.trials li{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:12px;padding:14px 0;border-top:1.5px solid var(--line)}
+.yr{font:700 17px/1.35 'Space Grotesk',Arial,sans-serif;font-variant-numeric:tabular-nums}
+.tn{display:flex;flex-wrap:wrap;gap:4px 14px}
+.tn a{font:700 18px/1.3 'Space Grotesk',Arial,sans-serif;color:var(--ink);text-underline-offset:3px}
+.tx{font-size:14px;color:var(--mute);margin-top:2px}
+.kc{font-size:15px;margin-top:6px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<section id="home">
+<h1>Heart failure: true or false</h1>
+<p class="lede">Eight statements. Swipe right for true, left for false, then say how sure you are. You do it now and again at the end, and see how far you moved.</p>
+<ol class="stages" id="stages" aria-label="Your scores"></ol>
+<p class="note" id="when"></p>
+<div class="spacer"></div>
+<button class="primary" id="go" type="button">Start the before quiz</button>
+<button class="link" id="skip" type="button">Missed the start? Do the end-of-session quiz</button>
+<button class="link" id="see" type="button">See my results</button>
+<p class="note" id="store"></p>
+<a class="link" href="#landmark-trials">Landmark trials and papers</a>
+<button class="link" id="clear" type="button">Clear my answers</button>
+<div class="confirm" id="confirm" hidden>
+<p>Clear every saved answer on this phone? This can’t be undone.</p>
+<div class="row"><button type="button" id="noClear">Keep them</button><button type="button" class="solid" id="yesClear">Clear</button></div>
+</div>
+</section>
+
+<section id="quiz" hidden>
+<div class="top"><span id="stageName">Before the session</span><span id="count">1 of 8</span></div>
+<div class="bar"><i id="barFill"></i></div>
+<div class="deck">
+<div class="card" id="card" tabindex="0" aria-describedby="hint">
+<span class="tag tagT" aria-hidden="true">True</span><span class="tag tagF" aria-hidden="true">False</span>
+<p class="stmt" id="stmt" aria-live="polite"></p>
+<p class="hint" id="hint">Swipe, use the buttons, or the arrow keys</p>
+</div>
+</div>
+<div class="choose" id="choose"><button type="button" class="big" id="bF">False</button><button type="button" class="big solid" id="bT">True</button></div>
+<div id="sure" hidden>
+<p class="ask" id="ask">You said true. How sure are you?</p>
+<div class="row" style="margin-top:10px"><button type="button" class="big" id="sG">Guessing</button><button type="button" class="big solid" id="sS">Sure</button></div>
+<div style="display:flex"><button type="button" class="link undo" id="undo">Change my answer</button></div>
+</div>
+</section>
+
+<section id="res" hidden>
+<h2 id="resTitle">Your starting point</h2>
+<div class="scores" id="scores"></div>
+<p id="resNote"></p>
+<ol class="review" id="review"></ol>
+<p class="src">Based on NICE NG106 (updated 2025) and the 2026 ESC heart failure guidelines. For teaching, not for clinical decisions.</p>
+<a class="link" href="#landmark-trials">Landmark trials and papers</a>
+<button class="primary" id="done" type="button">Back to start</button>
+</section>
+
+<section id="trials" hidden>
+<h2>Landmark heart failure trials</h2>
+<p class="sub">Selected milestones in treatment, 1986 to 2024. Tap a trial to open the original paper on PubMed.</p>
+<ol class="trials" id="trialList"></ol>
+<p class="src">HF: heart failure. HFrEF: HF with reduced ejection fraction. LVEF: left ventricular ejection fraction. MRA: mineralocorticoid receptor antagonist. ARNI: angiotensin receptor-neprilysin inhibitor. NYHA: New York Heart Association. Years refer to the main trial publication. Benefits apply to the populations studied.</p>
+<a class="link" href="#">Back to the quiz</a>
+</section>
+
+</div>
+<script>
+{
+const Q=[
+{id:'diuretic',t:'Furosemide improves survival in heart failure with reduced ejection fraction.',a:false,w:'Diuretics relieve congestion and breathlessness. No trial shows they help people live longer.'},
+{id:'creat',t:'A modest creatinine rise during IV diuresis is acceptable if the patient is still congested.',a:true,w:'Treat the congestion, not the creatinine. A modest rise during effective decongestion is usually not harmful.'},
+{id:'four',t:'NICE recommends offering an ACE inhibitor, beta blocker, MRA and SGLT2 inhibitor in HFrEF.',a:true,w:'NICE NG106 recommendation 1.4.1 (2025) says offer all four. The order and timing are a clinical judgement.'},
+{id:'bb',t:'Beta blockers should usually be stopped when someone is admitted with decompensated heart failure.',a:false,w:'Continue them unless there is shock, symptomatic hypotension or severe bradycardia. Stopping is linked to worse outcomes.'},
+{id:'k',t:'A potassium of 5.8 mmol/L on spironolactone means it should be stopped for good.',a:false,w:'That is mild hyperkalaemia. Halve the MRA, look for causes such as NSAIDs or a haemolysed sample, and recheck in a few days.'},
+{id:'hfpef',t:'SGLT2 inhibitors reduce heart failure hospitalisation in HFpEF as well as HFrEF.',a:true,w:'DELIVER and EMPEROR-Preserved showed fewer heart failure admissions. NICE recommends considering one in HFpEF.'},
+{id:'magnet',t:'On most ICDs, a magnet held over the device stops shocks while it stays in place.',a:true,w:'It suspends shocks only while the magnet stays on, and pacing carries on. Then contact the device team to switch the shocks off properly.'},
+{id:'amlo',t:'In a dizzy patient who is no longer congested, stop amlodipine before reducing any of the four pillars.',a:true,w:'Drugs that lower blood pressure without helping the heart go first, then the diuretic if dry, then reduce (not stop) a pillar.'}
+];
+const T=[
+{y:1986,l:[['V-HeFT I','3520315']],tx:'Hydralazine + isosorbide dinitrate',k:'Demonstrated a survival benefit at two years when added to digoxin and diuretics.',j:'N Engl J Med'},
+{y:1987,l:[['CONSENSUS','2883575']],tx:'Enalapril',k:'Established ACE inhibitor survival benefit in severe HF (NYHA IV).',j:'N Engl J Med'},
+{y:1991,l:[['SOLVD Treatment','2057034']],tx:'Enalapril',k:'Extended ACE inhibitor survival benefit to predominantly NYHA II to III HFrEF.',j:'N Engl J Med'},
+{y:1999,l:[['CIBIS-II','10023943'],['MERIT-HF','10376614']],tx:'Bisoprolol / metoprolol CR/XL',k:'Established beta blocker survival benefit in stable HFrEF.',j:'Lancet'},
+{y:1999,l:[['RALES','10471456']],tx:'Spironolactone',k:'Established MRA survival benefit in severe HFrEF.',j:'N Engl J Med'},
+{y:2001,l:[['COPERNICUS','11386263']],tx:'Carvedilol',k:'Extended beta blocker survival benefit to severe, clinically euvolaemic HFrEF.',j:'N Engl J Med'},
+{y:2005,l:[['SCD-HeFT','15659722']],tx:'Implantable cardioverter-defibrillator (ICD)',k:'Improved survival with primary prevention ICDs in selected patients with LVEF 35% or less.',j:'N Engl J Med'},
+{y:2005,l:[['CARE-HF','15753115']],tx:'Cardiac resynchronisation therapy (CRT)',k:'Improved survival and reduced major cardiovascular admissions in selected patients with systolic HF and cardiac dyssynchrony.',j:'N Engl J Med'},
+{y:2011,l:[['EMPHASIS-HF','21073363']],tx:'Eplerenone',k:'Extended MRA benefit to mildly symptomatic HFrEF (NYHA II).',j:'N Engl J Med'},
+{y:2014,l:[['TOPCAT','24716680']],tx:'Spironolactone',k:'Did not significantly reduce the primary composite outcome in HF with EF 45% or more, although HF admissions were fewer.',j:'N Engl J Med'},
+{y:2014,l:[['PARADIGM-HF','25176015']],tx:'Sacubitril/valsartan',k:'Improved survival and reduced HF admissions compared with enalapril, establishing ARNI therapy.',j:'N Engl J Med'},
+{y:2019,l:[['DAPA-HF','31535829']],tx:'Dapagliflozin',k:'Reduced worsening HF and cardiovascular death in HFrEF, with or without diabetes.',j:'N Engl J Med'},
+{y:2020,l:[['EMPEROR-Reduced','32865377']],tx:'Empagliflozin',k:'Reduced cardiovascular death or HF admission as a composite, principally through fewer HF admissions.',j:'N Engl J Med'},
+{y:2021,l:[['EMPEROR-Preserved','34449189']],tx:'Empagliflozin',k:'Demonstrated benefit in HF with EF above 40%, principally through fewer HF admissions.',j:'N Engl J Med'},
+{y:2022,l:[['DELIVER','36027570']],tx:'Dapagliflozin',k:'Reduced worsening HF or cardiovascular death as a composite in HF with EF above 40%, principally through fewer worsening HF events.',j:'N Engl J Med'},
+{y:2024,l:[['FINEARTS-HF','39225278']],tx:'Finerenone',k:'Reduced total worsening HF events and cardiovascular death as a composite in HF with EF 40% or more, principally through fewer worsening HF events.',j:'N Engl J Med'}
+];
+const N=Q.length;
+const KEY='hf-tf-v1';
+const ST=[{k:'before',n:'Before the session',s:'Before'},{k:'after',n:'End of the session',s:'After'},{k:'later',n:'Two weeks later',s:'2 weeks'}];
+const DAY=864e5;
+const $=id=>document.getElementById(id);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let store={stages:{}};
+let canSave=true;
+try{const raw=localStorage.getItem(KEY);if(raw){const p=JSON.parse(raw);if(p&&p.stages)store=p;}}catch(e){canSave=false}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){canSave=false}};
+const show=id=>{for(const s of ['home','quiz','res','trials']){$(s).hidden=s!==id;$(s).scrollTop=0}window.scrollTo(0,0)};
+const right=(st,q)=>!!st.ans[q.id]&&st.ans[q.id].a===q.a;
+const score=st=>Q.filter(q=>right(st,q)).length;
+const confWrong=st=>Q.filter(q=>st.ans[q.id]&&st.ans[q.id].s&&!right(st,q)).length;
+const sureN=st=>Q.filter(q=>st.ans[q.id]&&st.ans[q.id].s).length;
+const nextStage=()=>store.stages.after||store.stages.later?ST.find(s=>s.k!=='before'&&!store.stages[s.k]):ST.find(s=>!store.stages[s.k]);
+const latest=()=>['later','after','before'].find(k=>store.stages[k]);
+const day=ms=>new Date(ms).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+function renderHome(){
+  $('stages').innerHTML=ST.map(s=>{const st=store.stages[s.k];return `<li class="${st?'done':''}"><span class="sl">${s.s}</span><span class="sv ${st?'':'no'}">${st?score(st)+' / '+N:'Not yet'}</span></li>`}).join('');
+  const n=nextStage();
+  $('go').hidden=!n;
+  if(n)$('go').textContent=n.k==='before'?'Start the before quiz':n.k==='after'?'Start the end-of-session quiz':'Start the 2-week retake';
+  $('skip').hidden=!(n&&n.k==='before');
+  $('see').hidden=!latest();
+  $('clear').hidden=!latest();
+  $('confirm').hidden=true;
+  const a=store.stages.after;
+  $('when').textContent=n&&n.k==='later'&&a?`Best taken from ${day(a.at+14*DAY)}, two weeks after the session.`:'';
+  $('store').textContent=canSave?'Your answers are saved on this phone only. Nothing is sent anywhere.':'This browser is not saving answers, so keep this page open until the end of the session.';
+}
+
+const card=$('card');
+let cur=null,order=[],idx=0,pending=null,drag=false,sx=0,dx=0;
+function start(k){
+  cur={k,at:Date.now(),ans:{}};order=shuffle(Q.slice());idx=0;
+  $('stageName').textContent=ST.find(s=>s.k===k).n;
+  show('quiz');load();
+}
+function setTilt(x){
+  card.style.transform=x?`translateX(${x}px) rotate(${x/18}deg)`:'';
+  card.style.setProperty('--t',Math.max(0,Math.min(1,x/90)));
+  card.style.setProperty('--f',Math.max(0,Math.min(1,-x/90)));
+}
+function load(){
+  const q=order[idx];
+  pending=null;
+  $('stmt').textContent=q.t;
+  $('count').textContent=`${idx+1} of ${N}`;
+  $('barFill').style.width=(idx/N*100)+'%';
+  card.style.transition='none';card.style.opacity='1';setTilt(0);
+  card.classList.remove('enter');void card.offsetWidth;card.classList.add('enter');
+  $('choose').hidden=false;$('sure').hidden=true;
+}
+function choose(v){
+  if(pending!==null)return;
+  pending=v;
+  card.style.transition=reduce?'none':'transform .2s ease';
+  const w=card.offsetWidth*.22*(v?1:-1);
+  card.style.transform=`translateX(${w}px) rotate(${v?5:-5}deg)`;
+  card.style.setProperty('--t',v?1:0);card.style.setProperty('--f',v?0:1);
+  $('ask').textContent=`You said ${v?'true':'false'}. How sure are you?`;
+  $('choose').hidden=true;$('sure').hidden=false;
+}
+function undo(){
+  pending=null;card.style.transition=reduce?'none':'transform .2s ease';setTilt(0);
+  $('choose').hidden=false;$('sure').hidden=true;
+}
+function commit(sure){
+  if(pending===null)return;
+  const q=order[idx];
+  cur.ans[q.id]={a:pending,s:sure};
+  card.style.transition=reduce?'none':'transform .25s ease-in, opacity .25s';
+  card.style.transform=`translateX(${pending?140:-140}%) rotate(${pending?16:-16}deg)`;
+  card.style.opacity='0';
+  pending=null;
+  idx++;
+  setTimeout(()=>{if(idx<N)load();else finish();},reduce?0:240);
+}
+function finish(){
+  $('barFill').style.width='100%';
+  store.stages[cur.k]=cur;save();
+  renderRes(cur.k);show('res');
+}
+
+card.addEventListener('pointerdown',e=>{if(pending!==null)return;drag=true;sx=e.clientX;dx=0;card.setPointerCapture(e.pointerId);card.style.transition='none';card.style.cursor='grabbing'});
+card.addEventListener('pointermove',e=>{if(!drag)return;dx=e.clientX-sx;setTilt(dx)});
+const end=()=>{if(!drag)return;drag=false;card.style.cursor='';if(Math.abs(dx)>80)choose(dx>0);else{card.style.transition=reduce?'none':'transform .2s ease';setTilt(0)}};
+card.addEventListener('pointerup',end);
+card.addEventListener('pointercancel',end);
+document.addEventListener('keydown',e=>{
+  if($('quiz').hidden)return;
+  if(pending===null&&e.key==='ArrowRight'){e.preventDefault();choose(true)}
+  else if(pending===null&&e.key==='ArrowLeft'){e.preventDefault();choose(false)}
+});
+
+function renderRes(k){
+  const done=ST.filter(s=>store.stages[s.k]);
+  const sc=$('scores');
+  sc.style.gridTemplateColumns=`repeat(${done.length},minmax(0,1fr))`;
+  sc.innerHTML=done.map(s=>{const st=store.stages[s.k];const c=confWrong(st);return `<div><span class="sl">${s.s}</span><span class="bn">${score(st)}/${N}</span><span class="cw">${c} sure but wrong</span></div>`}).join('');
+  const b=store.stages.before;
+  if(k==='before'&&done.length===1){
+    $('resTitle').textContent='Your starting point';
+    const sn=sureN(b),c=confWrong(b);
+    $('resNote').textContent=`You were sure about ${sn} of ${N}${sn?`, and ${c} of those ${c===1?'was':'were'} wrong`:''}. Keep this page: you’ll answer the same statements at the end, and see the answers then.`;
+    $('review').innerHTML='';
+    return;
+  }
+  const a=store.stages.after;
+  $('resTitle').textContent=k==='later'?'Two weeks on':b?'How far you moved':'Your end-of-session score';
+  const first=store.stages[done[0].k],last=store.stages[done[done.length-1].k];
+  const diff=score(last)-score(first);
+  let note=done.length>1?`${diff>0?`Up ${diff}`:diff<0?`Down ${-diff}`:'No change'} from ${done[0].s.toLowerCase()}. Confidently wrong answers went from ${confWrong(first)} to ${confWrong(last)}.`:'';
+  if(a&&!store.stages.later)note+=` Come back from ${day(a.at+14*DAY)} to retake the same ${N} and see what stuck.`;
+  $('resNote').textContent=note.trim();
+  $('review').innerHTML=Q.map(q=>{
+    const mk=done.map(s=>{const x=store.stages[s.k].ans[q.id];if(!x)return '';const ok=x.a===q.a;return `<span class="mk ${ok?'ok':'no'}">${s.s}: ${ok?'right':'wrong'}, ${x.s?'sure':'guessing'}</span>`}).join('');
+    return `<li><p class="q">${q.t}</p><p class="ans">Answer: ${q.a?'True':'False'}</p><div class="mks">${mk}</div><p class="why">${q.w}</p></li>`;
+  }).join('');
+}
+
+$('go').addEventListener('click',()=>{const n=nextStage();if(n)start(n.k)});
+$('skip').addEventListener('click',()=>start('after'));
+$('see').addEventListener('click',()=>{const k=latest();if(k){renderRes(k);show('res')}});
+$('done').addEventListener('click',()=>{renderHome();show('home')});
+$('bT').addEventListener('click',()=>choose(true));
+$('bF').addEventListener('click',()=>choose(false));
+$('sS').addEventListener('click',()=>commit(true));
+$('sG').addEventListener('click',()=>commit(false));
+$('undo').addEventListener('click',undo);
+$('clear').addEventListener('click',()=>{$('confirm').hidden=false});
+$('noClear').addEventListener('click',()=>{$('confirm').hidden=true});
+$('yesClear').addEventListener('click',()=>{store={stages:{}};try{localStorage.removeItem(KEY)}catch(e){}renderHome()});
+
+$('trialList').innerHTML=T.map(t=>`<li><span class="yr">${t.y}</span><div><div class="tn">${t.l.map(([n,p])=>`<a href="https://pubmed.ncbi.nlm.nih.gov/${p}/" target="_blank" rel="noopener">${n}</a>`).join('')}</div><p class="tx">${t.tx}. ${t.j}</p><p class="kc">${t.k}</p></div></li>`).join('');
+let back='home';
+const route=()=>{
+  if(location.hash==='#landmark-trials'){if($('trials').hidden){back=$('res').hidden?'home':'res';show('trials')}}
+  else if(!$('trials').hidden){if(back==='res'){show('res')}else{renderHome();show('home')}}
+};
+window.addEventListener('hashchange',route);
+
+renderHome();
+route();
+}
+</script>
+</body>
+</html>
