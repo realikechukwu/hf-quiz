@@ -84,6 +84,7 @@ a.link{display:inline-flex;align-items:center;min-height:44px;color:var(--mute);
 .tn a{font:700 18px/1.3 'Space Grotesk',Arial,sans-serif;color:var(--ink);text-underline-offset:3px}
 .tx{font-size:14px;color:var(--mute);margin-top:2px}
 .kc{font-size:15px;margin-top:6px}
+#stPaired{font-weight:600}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -136,6 +137,16 @@ a.link{display:inline-flex;align-items:center;min-height:44px;color:var(--mute);
 <button class="primary" id="done" type="button">Back to start</button>
 </section>
 
+<section id="stats" hidden>
+<h2>Live quiz results</h2>
+<p class="sub">Anonymous totals: the latest attempt from each phone at each stage.</p>
+<div class="scores" id="stScores"></div>
+<p id="stPaired"></p>
+<ol class="review" id="stItems"></ol>
+<p class="src" id="stNote">Loading…</p>
+<a class="link" href="#">Back to the quiz</a>
+</section>
+
 <section id="trials" hidden>
 <h2>Landmark heart failure trials</h2>
 <p class="sub">Selected milestones in treatment, 1986 to 2024. Tap a trial to open the original paper on PubMed.</p>
@@ -177,6 +188,11 @@ const T=[
 ];
 const N=Q.length;
 const KEY='hf-tf-v1';
+const SB='https://iooolnjpxeemvqfvubrg.supabase.co',SBK='sb_publishable_sNYGEvyMeDsczlyuPgOdxw_Rx6H13n5';
+const REMOTE=/\.github\.io$/.test(location.hostname);
+const uuid=()=>{try{if(crypto.randomUUID)return crypto.randomUUID()}catch(e){}const b=crypto.getRandomValues(new Uint8Array(16));b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128;const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`};
+let deviceId=null;
+try{deviceId=localStorage.getItem('hf-tf-device');if(!deviceId){deviceId=uuid();localStorage.setItem('hf-tf-device',deviceId)}}catch(e){deviceId=uuid()}
 const ST=[{k:'before',n:'Before the session',s:'Before'},{k:'after',n:'End of the session',s:'After'},{k:'later',n:'Two weeks later',s:'2 weeks'}];
 const DAY=864e5;
 const $=id=>document.getElementById(id);
@@ -185,7 +201,7 @@ let store={stages:{}};
 let canSave=true;
 try{const raw=localStorage.getItem(KEY);if(raw){const p=JSON.parse(raw);if(p&&p.stages)store=p;}}catch(e){canSave=false}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){canSave=false}};
-const show=id=>{for(const s of ['home','quiz','res','trials']){$(s).hidden=s!==id;$(s).scrollTop=0}window.scrollTo(0,0)};
+const show=id=>{for(const s of ['home','quiz','res','trials','stats']){$(s).hidden=s!==id;$(s).scrollTop=0}window.scrollTo(0,0)};
 const right=(st,q)=>!!st.ans[q.id]&&st.ans[q.id].a===q.a;
 const score=st=>Q.filter(q=>right(st,q)).length;
 const confWrong=st=>Q.filter(q=>st.ans[q.id]&&st.ans[q.id].s&&!right(st,q)).length;
@@ -206,7 +222,7 @@ function renderHome(){
   $('confirm').hidden=true;
   const a=store.stages.after;
   $('when').textContent=n&&n.k==='later'&&a?`Best taken from ${day(a.at+14*DAY)}, two weeks after the session.`:'';
-  $('store').textContent=canSave?'Your answers are saved on this phone only. Nothing is sent anywhere.':'This browser is not saving answers, so keep this page open until the end of the session.';
+  $('store').textContent=!canSave?'This browser is not saving answers, so keep this page open until the end of the session.':REMOTE?'Your answers are saved on this phone. Only an anonymous score, with no name, goes to the presenter.':'Your answers are saved on this phone only. Nothing is sent anywhere.';
 }
 
 const card=$('card');
@@ -258,7 +274,7 @@ function commit(sure){
 }
 function finish(){
   $('barFill').style.width='100%';
-  store.stages[cur.k]=cur;save();
+  store.stages[cur.k]=cur;save();send(cur);
   renderRes(cur.k);show('res');
 }
 
@@ -313,10 +329,39 @@ $('noClear').addEventListener('click',()=>{$('confirm').hidden=true});
 $('yesClear').addEventListener('click',()=>{store={stages:{}};try{localStorage.removeItem(KEY)}catch(e){}renderHome()});
 
 $('trialList').innerHTML=T.map(t=>`<li><span class="yr">${t.y}</span><div><div class="tn">${t.l.map(([n,p])=>`<a href="https://pubmed.ncbi.nlm.nih.gov/${p}/" target="_blank" rel="noopener">${n}</a>`).join('')}</div><p class="tx">${t.tx}. ${t.j}</p><p class="kc">${t.k}</p></div></li>`).join('');
-let back='home';
+function send(st){
+  if(!REMOTE)return;
+  const answers={};
+  Q.forEach(q=>{const x=st.ans[q.id];if(x)answers[q.id]={a:x.a,s:x.s,c:x.a===q.a}});
+  try{fetch(SB+'/rest/v1/hf_quiz_attempts',{method:'POST',keepalive:true,headers:{apikey:SBK,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({device_id:deviceId,stage:st.k,score:score(st),confident_wrong:confWrong(st),answers})}).catch(()=>{})}catch(e){}
+}
+const num=v=>{const n=Number(v);return Number.isFinite(n)?n:0};
+function renderStats(d){
+  const sg=(d&&d.stages)||{};
+  $('stScores').style.gridTemplateColumns='repeat(3,minmax(0,1fr))';
+  $('stScores').innerHTML=ST.map(s=>{const x=sg[s.k];return `<div><span class="sl">${s.s}</span><span class="bn">${x?num(x.n):0}</span><span class="cw">${x?`avg ${num(x.avg_score)}/${N}, ${num(x.avg_confident_wrong)} sure but wrong`:'none yet'}</span></div>`}).join('');
+  const p=d&&d.paired,pn=p?num(p.n):0,g=p?num(p.avg_gain):0;
+  $('stPaired').textContent=pn?`${pn} ${pn===1?'person':'people'} did both before and after: average change ${g>0?'+':''}${g} out of ${N}.`:'Nobody has done both the before and after quiz yet.';
+  const items=Array.isArray(d&&d.items)?d.items:[];
+  const pct=(q,k)=>{const it=items.find(i=>i&&i.q===q&&i.stage===k);return it?num(it.pct)+'% right':'none'};
+  $('stItems').innerHTML=Q.map(q=>`<li><p class="q">${q.t}</p><p class="ans">Answer: ${q.a?'True':'False'}</p><div class="mks">${ST.map(s=>`<span class="mk">${s.s}: ${pct(q.id,s.k)}</span>`).join('')}</div></li>`).join('');
+}
+async function loadStats(){
+  if(!REMOTE){$('stNote').textContent='Live results only work on the GitHub Pages version of this quiz.';return}
+  try{
+    const r=await fetch(SB+'/rest/v1/rpc/hf_quiz_stats',{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},body:'{}'});
+    if(!r.ok)throw new Error(String(r.status));
+    renderStats(await r.json());
+    $('stNote').textContent='Updated '+new Date().toLocaleTimeString('en-GB')+'. Refreshes every 10 seconds.';
+  }catch(e){$('stNote').textContent='Could not load results just now. Trying again in 10 seconds.'}
+}
+let back='home',timer=null;
 const route=()=>{
+  clearInterval(timer);timer=null;
   if(location.hash==='#landmark-trials'){if($('trials').hidden){back=$('res').hidden?'home':'res';show('trials')}}
+  else if(location.hash==='#live-stats'){show('stats');loadStats();timer=setInterval(loadStats,10000)}
   else if(!$('trials').hidden){if(back==='res'){show('res')}else{renderHome();show('home')}}
+  else if(!$('stats').hidden){renderHome();show('home')}
 };
 window.addEventListener('hashchange',route);
 
