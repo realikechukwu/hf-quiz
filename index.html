@@ -90,6 +90,34 @@ a.link{display:inline-flex;align-items:center;min-height:44px;color:var(--mute);
 .tx{font-size:14px;color:var(--mute);margin-top:2px}
 .kc{font-size:15px;margin-top:6px}
 #stPaired{font-weight:600}
+.foot{display:flex;flex-wrap:wrap;gap:0 18px;border-top:1.5px solid var(--line);padding-top:4px}
+.foot a{display:inline-flex;align-items:center;min-height:40px;font-size:13px;color:var(--mute);text-underline-offset:3px}
+.devs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.dev{border:1.5px solid var(--ink);border-radius:16px;padding:10px 10px 12px;display:flex;flex-direction:column;gap:4px}
+.dev svg{width:100%;height:auto;display:block}
+.dev h3{margin:0;font:700 18px/1.2 'Space Grotesk',Arial,sans-serif}
+.dev p{font-size:14px;color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.hd{font:700 20px/1.2 'Space Grotesk',Arial,sans-serif;margin:10px 0 0}
+.scroll{overflow-x:auto}
+table.t{border-collapse:collapse;width:100%;font-size:14px}
+table.wide{min-width:520px}
+table.wide td{white-space:nowrap}
+table.wide td[colspan]{white-space:normal}
+.t th,.t td{border-top:1.5px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+.t th{font-weight:600}
+.t td.k{font-weight:600;white-space:nowrap}
+.steps{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:8px}
+.rule{font:700 18px/1.35 'Space Grotesk',Arial,sans-serif;border:1.5px solid var(--ink);border-radius:14px;padding:12px 14px}
+.ward{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px}
+.chm{fill:var(--card);stroke:var(--ink);stroke-width:1.5}
+.chl{fill:var(--mute);font:600 15px Inter,Arial,sans-serif}
+.ld{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.lv{stroke-dasharray:6 5}
+.coil{fill:none;stroke:var(--ink);stroke-width:8;stroke-linecap:round}
+.gen{fill:var(--ink)}
+.tip{fill:var(--ink)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -106,12 +134,12 @@ a.link{display:inline-flex;align-items:center;min-height:44px;color:var(--mute);
 <button class="link" id="skip" type="button">Missed the start? Do the end-of-session quiz</button>
 <button class="link" id="see" type="button">See my results</button>
 <p class="note" id="store"></p>
-<a class="link" href="#landmark-trials">Landmark trials and papers</a>
 <button class="link" id="clear" type="button">Clear my answers</button>
 <div class="confirm" id="confirm" hidden>
 <p>Clear every saved answer on this phone? This can’t be undone.</p>
 <div class="row"><button type="button" id="noClear">Keep them</button><button type="button" class="solid" id="yesClear">Clear</button></div>
 </div>
+<nav class="foot" aria-label="More to read"><a href="#landmark-trials">Landmark trials</a><a href="#heart-devices">Heart devices explained</a><a href="https://find.medpally.com" target="_blank" rel="noopener">MedPally Find</a></nav>
 </section>
 
 <section id="quiz" hidden>
@@ -139,8 +167,66 @@ a.link{display:inline-flex;align-items:center;min-height:44px;color:var(--mute);
 <p id="resNote"></p>
 <ol class="review" id="review"></ol>
 <p class="src">Based on NICE NG106 (updated 2025) and the 2026 ESC heart failure guidelines. For teaching, not for clinical decisions.</p>
-<a class="link" href="#landmark-trials">Landmark trials and papers</a>
 <button class="primary" id="done" type="button">Back to start</button>
+<nav class="foot" aria-label="More to read"><a href="#landmark-trials">Landmark trials</a><a href="#heart-devices">Heart devices explained</a><a href="https://find.medpally.com" target="_blank" rel="noopener">MedPally Find</a></nav>
+</section>
+
+<section id="devices" hidden>
+<h2>Pacemaker, ICD, CRT-P or CRT-D?</h2>
+<p class="sub">Each device does up to three jobs: pace when the heart goes too slow, resynchronise when the two ventricles squeeze out of step, and shock when the rhythm is dangerously fast.</p>
+<div class="devs" id="devPics"></div>
+<div class="legend">
+<span><svg width="22" height="14" aria-hidden="true"><rect x="1" y="1" width="20" height="12" rx="3" class="gen"/></svg>Generator, under the left collarbone</span>
+<span><svg width="28" height="10" aria-hidden="true"><path d="M2 5 H26" class="ld"/></svg>Pacing lead</span>
+<span><svg width="28" height="12" aria-hidden="true"><path d="M5 6 H23" class="coil"/></svg>Shock coil</span>
+<span><svg width="28" height="10" aria-hidden="true"><path d="M2 5 H26" class="ld lv"/></svg>LV lead, in a vein on the back of the heart</span>
+</div>
+
+<h3 class="hd">What each one does</h3>
+<div class="scroll"><table class="t">
+<thead><tr><th>Device</th><th>Paces</th><th>Resynchronises</th><th>Shocks</th></tr></thead>
+<tbody>
+<tr><td class="k">Pacemaker</td><td>Yes</td><td>No</td><td>No</td></tr>
+<tr><td class="k">ICD</td><td>Back-up only</td><td>No</td><td>Yes</td></tr>
+<tr><td class="k">CRT-P</td><td>Yes</td><td>Yes</td><td>No</td></tr>
+<tr><td class="k">CRT-D</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+</tbody></table></div>
+
+<h3 class="hd">Choosing one: two separate questions</h3>
+<p>For heart failure with an LVEF of 35% or less despite at least 3 months of full treatment:</p>
+<ol class="steps">
+<li><b>Will CRT help the heart?</b> That depends on the QRS. LBBB with a QRS of 150 ms or more gains most; a narrow QRS gains nothing.</li>
+<li><b>Will a defibrillator help this patient?</b> Only if sudden arrhythmic death is the likely way they will die, and they are expected to live more than a year.</li>
+</ol>
+<p class="rule">The QRS decides the CRT. The patient decides the D.</p>
+<ul class="ward">
+<li>Favours CRT-D: ischaemic scar, younger age, scar on cardiac MRI.</li>
+<li>Favours CRT-P: older or frail, non-ischaemic cause, advanced kidney disease, short life expectancy, or the patient’s choice.</li>
+<li>Survived a VT or VF arrest with no reversible cause: defibrillator, if expected to live more than a year.</li>
+<li>No primary prevention ICD in the first 40 days after a heart attack.</li>
+</ul>
+
+<h3 class="hd">UK practice: NICE TA314</h3>
+<p class="sub">LVEF 35% or less, by QRS and NYHA class.</p>
+<div class="scroll"><table class="t wide">
+<thead><tr><th>QRS</th><th>NYHA I</th><th>II</th><th>III</th><th>IV</th></tr></thead>
+<tbody>
+<tr><td class="k">Under 120 ms</td><td colspan="3">ICD if high risk of sudden cardiac death</td><td>Neither indicated</td></tr>
+<tr><td class="k">120–149 ms, no LBBB</td><td>ICD</td><td>ICD</td><td>ICD</td><td>CRT-P</td></tr>
+<tr><td class="k">120–149 ms, LBBB</td><td>ICD</td><td>CRT-D</td><td>CRT-P or CRT-D</td><td>CRT-P</td></tr>
+<tr><td class="k">150 ms or more</td><td>CRT-D</td><td>CRT-D</td><td>CRT-P or CRT-D</td><td>CRT-P</td></tr>
+</tbody></table></div>
+<p class="sub">NYHA IV gets CRT-P: pump failure, not arrhythmia, is the usual cause of death, so a shock adds little.</p>
+
+<h3 class="hd">On the ward</h3>
+<ul class="ward">
+<li>Magnet over a pacemaker or CRT-P: fixed-rate pacing. Over an ICD or CRT-D: shocks pause while it stays on, and pacing carries on (most devices).</li>
+<li>A DNACPR does not switch off shocks. Talk about deactivation early; pacing and CRT keep working afterwards.</li>
+<li>Before an MRI, or surgery with diathermy, tell the device team.</li>
+<li>One shock and feels well: contact the device clinic. Several shocks, or a shock with chest pain or collapse: treat as an emergency.</li>
+</ul>
+<p class="src">Sources: <a href="https://www.nice.org.uk/guidance/ta314/chapter/1-Guidance" target="_blank" rel="noopener">NICE TA314</a> and the <a href="https://www.escardio.org/Guidelines/Clinical-Practice-Guidelines/Heart-Failure" target="_blank" rel="noopener">2026 ESC heart failure guidelines</a>. Diagrams are simplified. For teaching, not for clinical decisions.</p>
+<a class="link" href="#">Back to the quiz</a>
 </section>
 
 <section id="stats" hidden>
@@ -207,7 +293,7 @@ let store={stages:{}};
 let canSave=true;
 try{const raw=localStorage.getItem(KEY);if(raw){const p=JSON.parse(raw);if(p&&p.stages)store=p;}}catch(e){canSave=false}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){canSave=false}};
-const show=id=>{for(const s of ['home','quiz','res','trials','stats']){$(s).hidden=s!==id;$(s).scrollTop=0}window.scrollTo(0,0)};
+const show=id=>{for(const s of ['home','quiz','res','trials','stats','devices']){$(s).hidden=s!==id;$(s).scrollTop=0}window.scrollTo(0,0)};
 const right=(st,q)=>!!st.ans[q.id]&&st.ans[q.id].a===q.a;
 const score=st=>Q.filter(q=>right(st,q)).length;
 const confWrong=st=>Q.filter(q=>st.ans[q.id]&&st.ans[q.id].s&&!right(st,q)).length;
@@ -386,12 +472,31 @@ async function loadStats(){
     $('stNote').textContent='Updated '+new Date().toLocaleTimeString('en-GB')+'. Refreshes every 10 seconds.';
   }catch(e){$('stNote').textContent='Could not load results just now. Trying again in 10 seconds.'}
 }
+const heart=(o)=>{
+  const a=o.ra?'<path class="ld" d="M140 18 H62 V58 Q62 67 49 68"/><circle class="tip" cx="47" cy="68" r="4"/>':'';
+  const rv='<path class="ld" d="M140 22 H67 V150 Q67 167 80 168"/><circle class="tip" cx="82" cy="168" r="4"/>'+(o.coil?'<path class="coil" d="M67 120 V148"/>':'');
+  const lv=o.lv?'<path class="ld lv" d="M140 26 H72 V96 Q72 107 84 107 H170 Q182 107 182 120 V150"/><circle class="tip" cx="182" cy="153" r="4"/>':'';
+  return `<svg viewBox="0 0 200 190" role="img" aria-label="${o.alt}">
+<rect class="chm" x="20" y="44" width="78" height="58" rx="18"/><rect class="chm" x="104" y="44" width="78" height="58" rx="18"/>
+<rect class="chm" x="20" y="112" width="78" height="68" rx="22"/><rect class="chm" x="104" y="112" width="78" height="68" rx="22"/>
+<text class="chl" x="28" y="95">RA</text><text class="chl" x="112" y="95">LA</text><text class="chl" x="28" y="173">RV</text><text class="chl" x="112" y="173">LV</text>
+${a}${rv}${lv}<rect class="gen" x="138" y="6" width="50" height="30" rx="8"/></svg>`;
+};
+const DEV=[
+  {n:'Pacemaker',d:'Two leads, right atrium and right ventricle. Paces only.',ra:1,alt:'Pacemaker: leads in the right atrium and right ventricle'},
+  {n:'ICD',d:'Right ventricle lead with a shock coil. Shocks, with back-up pacing.',coil:1,alt:'ICD: one right ventricle lead with a shock coil'},
+  {n:'CRT-P',d:'Three leads, including one to the left ventricle. Paces both ventricles together.',ra:1,lv:1,alt:'CRT-P: right atrium, right ventricle and left ventricle leads, no shock coil'},
+  {n:'CRT-D',d:'CRT-P plus a shock coil. Resynchronises and shocks.',ra:1,lv:1,coil:1,alt:'CRT-D: right atrium, right ventricle with shock coil, and left ventricle leads'}
+];
+$('devPics').innerHTML=DEV.map(d=>`<figure class="dev" style="margin:0">${heart(d)}<h3>${d.n}</h3><p>${d.d}</p></figure>`).join('');
+const PAGES={'#landmark-trials':'trials','#heart-devices':'devices'};
 let back='home',timer=null;
 const route=()=>{
   clearInterval(timer);timer=null;
-  if(location.hash==='#landmark-trials'){if($('trials').hidden){back=$('res').hidden?'home':'res';show('trials')}}
+  const pg=PAGES[location.hash];
+  if(pg){if($(pg).hidden){if(!$('res').hidden)back='res';else if($('trials').hidden&&$('devices').hidden)back='home';show(pg)}}
   else if(location.hash==='#live-stats'){show('stats');loadStats();timer=setInterval(loadStats,10000)}
-  else if(!$('trials').hidden){if(back==='res'){show('res')}else{renderHome();show('home')}}
+  else if(!$('trials').hidden||!$('devices').hidden){if(back==='res'){show('res')}else{renderHome();show('home')}}
   else if(!$('stats').hidden){renderHome();show('home')}
 };
 window.addEventListener('hashchange',route);
